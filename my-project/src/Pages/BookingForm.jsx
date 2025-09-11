@@ -12,7 +12,7 @@ const BookingForm = () => {
     slotId: "",
   });
 
-  const [slots, setSlots] = useState([]);
+  const [groupedSlots, setGroupedSlots] = useState({});
   const [message, setMessage] = useState("");
   const { user } = useAuth();
 
@@ -25,7 +25,20 @@ const BookingForm = () => {
       const res = await fetch("http://localhost:3000/api/slots/available");
       if (res.ok) {
         const data = await res.json();
-        setSlots(data);
+
+       
+        const grouped = data.reduce((acc, slot) => {
+          if (!acc[slot.date]) acc[slot.date] = [];
+          acc[slot.date].push(slot);
+          return acc;
+        }, {});
+
+       
+        for (const date in grouped) {
+          grouped[date].sort((a, b) => a.time.localeCompare(b.time));
+        }
+
+        setGroupedSlots(grouped);
       }
     } catch (error) {
       console.error("Failed to fetch slots:", error);
@@ -40,7 +53,6 @@ const BookingForm = () => {
       slotId: slot._id,
     });
   };
-
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,7 +75,7 @@ const BookingForm = () => {
           agenda: "",
           slotId: "",
         });
-        fetchAvailableSlots(); // refresh slot list
+        fetchAvailableSlots();
       } else {
         const errorData = await res.json();
         setMessage(` ${errorData.message || "Failed to book meeting"}`);
@@ -82,7 +94,6 @@ const BookingForm = () => {
           Book a Meeting
         </h2>
 
-        
         <input type="text"
           name="requesterName"
           value={formData.requesterName}
@@ -107,27 +118,30 @@ const BookingForm = () => {
           className="w-full px-4 py-2 mb-4 border rounded-lg"
           required />
 
-       
         <h3 className="text-lg font-semibold my-2">Available Slots</h3>
-        {slots.length === 0 ? (
+        {Object.keys(groupedSlots).length === 0 ? (
           <p className="text-gray-500 mb-4">No slots available. Please try again later.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-2 mb-6">
-            {slots.map((slot) => (
-              <button
-                type="button"
-                key={slot._id}
-                onClick={() => handleSlotSelect(slot)}
-                className={`px-4 py-2 rounded-lg border 
-                  ${formData.slotId === slot._id ? "bg-blue-600 text-white" : "bg-gray-100 hover:bg-blue-100"}`}
-              >
-                {slot.date} - {slot.time}
-              </button>
-            ))}
-          </div>
+          Object.keys(groupedSlots).map((date) => (
+            <div key={date} className="mb-6">
+              <h4 className="font-semibold text-blue-600 mb-2">{date}</h4>
+              <div className="grid grid-cols-2 gap-2">
+                {groupedSlots[date].map((slot) => (
+                  <button
+                    type="button"
+                    key={slot._id}
+                    onClick={() => handleSlotSelect(slot)}
+                    className={`px-4 py-2 rounded-lg border 
+                      ${formData.slotId === slot._id ? "bg-blue-600 text-white" : "bg-gray-100 hover:bg-blue-100"}`}
+                  >
+                    {slot.time}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))
         )}
 
-        {/* Agenda */}
         <textarea name="agenda"
           value={formData.agenda}
           onChange={(e) => setFormData({ ...formData, agenda: e.target.value })}

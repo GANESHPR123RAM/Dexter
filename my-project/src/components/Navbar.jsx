@@ -10,8 +10,6 @@ const Navbar = () => {
       <div className="space-x-4">
         
         <Link to="/" className="hover:underline">Home</Link>
-
-       
         {user ? (
           <>
            
