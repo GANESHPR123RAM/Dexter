@@ -5,6 +5,7 @@ const connectDb = require('./utils/db');
 const adminRoute = require('./routes/adminRoute');
 const authRouter = require('./routes/authRoute');
 const MeetingRouter = require('./routes/MeetingRouter');
+const slotRouter = require('./routes/slotRouter');  
 
 const app = express();
 app.use(express.json());
@@ -21,6 +22,7 @@ app.use(cors({
 app.use("/api/admin", adminRoute);
 app.use("/api/auth", authRouter);
 app.use("/api/meetings", MeetingRouter);
+app.use("/api/slots",slotRouter);
 
 const PORT = process.env.PORT || 3000;
 

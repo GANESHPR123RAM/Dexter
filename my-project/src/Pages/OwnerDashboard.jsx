@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
 import { useAuth } from '../auth/auth';
+import { Link } from "react-router-dom";
 
 const OwnerDashboard = () => {
     const [meetings, setMeetings] = useState([]);
-    const [approvedMeetings, setApprovedMeetings] = useState([]); 
+    const [approvedMeetings, setApprovedMeetings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState("");
     const { AuthorizationToken } = useAuth();
+
+    const [slotDate, setSlotDate] = useState("");
+    const [startTime, setStartTime] = useState("09:00AM");
+    const [endTime, setEndTime] = useState("05:00PM");
+    const [interval, setInterval] = useState(60);
 
     const fetchMeetings = async () => {
         try {
@@ -55,10 +61,10 @@ const OwnerDashboard = () => {
                 const updated = await res.json();
 
                 if (decision === "accepted") {
-                    setMessage(`✅ Meeting with ${updated.requesterName} has been accepted.`);
+                    setMessage(`Meeting with ${updated.requesterName} has been accepted.`);
                     setApprovedMeetings((prev) => [...prev, updated]);
                 } else {
-                    setMessage(`❌ Meeting with ${updated.requesterName} has been rejected.`);
+                    setMessage(`Meeting with ${updated.requesterName} has been rejected.`);
                 }
 
                 fetchMeetings(); // refresh pending list
@@ -68,6 +74,27 @@ const OwnerDashboard = () => {
         } catch (error) {
             console.error(error);
             setMessage("Error updating meeting status.");
+        }
+    };
+
+    const handleGenerateSlots = async () => {
+        try {
+            const res = await fetch("http://localhost:3000/api/slots/generate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: AuthorizationToken,
+                },
+                body: JSON.stringify({ date: slotDate, startTime, endTime, interval: parseInt(interval) }),
+            });
+            if (res.ok) {
+                alert("Slots generated successfully!");
+            } else {
+                const data = await res.json();
+                alert(`Failed: ${data.message}`);
+            }
+        } catch (error) {
+            console.error("Error generating slots:", error);
         }
     };
 
@@ -124,6 +151,32 @@ const OwnerDashboard = () => {
                 </div>
             )}
 
+            <div className="bg-gray-100 p-6 rounded-lg shadow mb-6">
+                <h2 className="text-2xl font-semibold mb-4">Generate Slots</h2>
+                <input type="date"
+                    value={slotDate}
+                    onChange={(e) => setSlotDate(e.target.value)}
+                    className="border p-2 rounded mr-2" />
+                <input type="text"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    placeholder="Start Time (e.g. 09:00AM)"
+                    className="border p-2 rounded mr-2" />
+                <input type="text"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    placeholder="End Time (e.g. 05:00PM)"
+                    className="border p-2 rounded mr-2" />
+                <input type="number"
+                    value={interval}
+                    onChange={(e) => setInterval(e.target.value)}
+                    placeholder="Interval (mins)"
+                    className="border p-2 rounded mr-2 w-24" />
+                <button onClick={handleGenerateSlots}
+                    className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    Generate Slots
+                </button>
+            </div>
             {/* Schedule Section */}
             <h2 className="text-2xl font-semibold mt-10 mb-4">Scheduled Meetings</h2>
             {approvedMeetings.length === 0 ? (
@@ -139,6 +192,8 @@ const OwnerDashboard = () => {
                             <p className="text-sm text-gray-600">{m.requesterEmail}</p>
                             <p className="text-gray-800">📅 {m.date} at {m.time}</p>
                             <p className="text-gray-700">{m.agenda}</p>
+                            <Link to={m.meetingLink} className="text-gray-700">{m.meetingLink}</Link>
+
                         </li>
                     ))}
                 </ul>
@@ -148,3 +203,6 @@ const OwnerDashboard = () => {
 };
 
 export default OwnerDashboard;
+
+
+

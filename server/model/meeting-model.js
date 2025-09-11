@@ -25,11 +25,20 @@ const meetingSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  slotId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Slot",
+    required: true,
+  },
   status: {
     type: String,
     enum: ["pending", "accepted", "rejected"],
     default: "pending",
-  }
+  },
+  meetingLink: {
+    type: String,
+    default: null,  
+  },
 });
 
 const Meeting = mongoose.model("Meeting", meetingSchema);
